@@ -8,8 +8,16 @@
 #include "precompile/opti_sharpen_fp32_crisp_Shader_Vk.h"
 #include "precompile/opti_sharpen_fp16p_natural_Shader_Vk.h"
 #include "precompile/opti_sharpen_fp16p_crisp_Shader_Vk.h"
+#include "precompile/opti_sharpen_fp32_v4p2_Shader_Vk.h"
+#include "precompile/opti_sharpen_fp16p_v4p2_Shader_Vk.h"
+#include "precompile/opti_sharpen_fp32_b50e1_Shader_Vk.h"
+#include "precompile/opti_sharpen_fp16p_b50e1_Shader_Vk.h"
+#include "precompile/opti_sharpen_fp32_tsel_Shader_Vk.h"
+#include "precompile/opti_sharpen_fp16p_tsel_Shader_Vk.h"
 #include <Config.h>
 #include <misc/DeferredRelease.h>
+
+#include <array>
 
 RCAS_Vk::RCAS_Vk(std::string InName, VkDevice InDevice, VkPhysicalDevice InPhysicalDevice)
     : Shader_Vk(InName, InDevice, InPhysicalDevice)
@@ -129,8 +137,7 @@ RCAS_Vk::~RCAS_Vk()
          descriptorPoolDA = _descriptorPoolDA, descriptorSetLayoutDA = _descriptorSetLayoutDA,
          pipelineLayoutDA = _pipelineLayoutDA, constantBufferDA = _constantBufferDA,
          constantBufferMemoryDA = _constantBufferMemoryDA, pipelineBaba = _pipelineBaba,
-         pipelineOpti0 = _pipelineOpti[0], pipelineOpti1 = _pipelineOpti[1], pipelineOpti2 = _pipelineOpti[2],
-         pipelineOpti3 = _pipelineOpti[3]]()
+         pipelinesOpti = std::to_array(_pipelineOpti)]()
         {
             if (pipelineDA != VK_NULL_HANDLE)
                 vkDestroyPipeline(device, pipelineDA, nullptr);
@@ -138,14 +145,11 @@ RCAS_Vk::~RCAS_Vk()
                 vkDestroyPipeline(device, pipelineDASDA, nullptr);
             if (pipelineBaba != VK_NULL_HANDLE)
                 vkDestroyPipeline(device, pipelineBaba, nullptr);
-            if (pipelineOpti0 != VK_NULL_HANDLE)
-                vkDestroyPipeline(device, pipelineOpti0, nullptr);
-            if (pipelineOpti1 != VK_NULL_HANDLE)
-                vkDestroyPipeline(device, pipelineOpti1, nullptr);
-            if (pipelineOpti2 != VK_NULL_HANDLE)
-                vkDestroyPipeline(device, pipelineOpti2, nullptr);
-            if (pipelineOpti3 != VK_NULL_HANDLE)
-                vkDestroyPipeline(device, pipelineOpti3, nullptr);
+            for (VkPipeline pipelineOpti : pipelinesOpti)
+            {
+                if (pipelineOpti != VK_NULL_HANDLE)
+                    vkDestroyPipeline(device, pipelineOpti, nullptr);
+            }
             if (descriptorPoolDA != VK_NULL_HANDLE)
                 vkDestroyDescriptorPool(device, descriptorPoolDA, nullptr);
             if (descriptorSetLayoutDA != VK_NULL_HANDLE)
@@ -267,7 +271,7 @@ bool RCAS_Vk::DispatchBaba(VkCommandBuffer InCmdList, RcasConstants InConstants,
 
 VkPipeline RCAS_Vk::EnsureOptiPipeline(int InVariant)
 {
-    int variant = std::clamp(InVariant, 0, 3);
+    int variant = OptiClampVariant(InVariant);
     if (_pipelineOpti[variant] != VK_NULL_HANDLE)
         return _pipelineOpti[variant];
     if (_optiPipelineAttempted[variant] || _device == VK_NULL_HANDLE)
@@ -294,6 +298,30 @@ VkPipeline RCAS_Vk::EnsureOptiPipeline(int InVariant)
     case 3:
         spvData = opti_sharpen_fp16p_crisp_spv;
         spvSize = sizeof(opti_sharpen_fp16p_crisp_spv);
+        break;
+    case 4:
+        spvData = opti_sharpen_fp32_v4p2_spv;
+        spvSize = sizeof(opti_sharpen_fp32_v4p2_spv);
+        break;
+    case 5:
+        spvData = opti_sharpen_fp16p_v4p2_spv;
+        spvSize = sizeof(opti_sharpen_fp16p_v4p2_spv);
+        break;
+    case 6:
+        spvData = opti_sharpen_fp32_b50e1_spv;
+        spvSize = sizeof(opti_sharpen_fp32_b50e1_spv);
+        break;
+    case 7:
+        spvData = opti_sharpen_fp16p_b50e1_spv;
+        spvSize = sizeof(opti_sharpen_fp16p_b50e1_spv);
+        break;
+    case 8:
+        spvData = opti_sharpen_fp32_tsel_spv;
+        spvSize = sizeof(opti_sharpen_fp32_tsel_spv);
+        break;
+    case 9:
+        spvData = opti_sharpen_fp16p_tsel_spv;
+        spvSize = sizeof(opti_sharpen_fp16p_tsel_spv);
         break;
     default:
         break;
@@ -406,10 +434,10 @@ bool RCAS_Vk::Dispatch(VkDevice InDevice, VkCommandBuffer InCmdList, RcasConstan
     VkPipeline optiPipeline = VK_NULL_HANDLE;
     if (sharpnessShader == SharpenShader::OptiSharpen)
     {
-        int variant = std::clamp(Config::Instance()->OptiSharpenModel.value_or_default(), 0, 3);
+        int variant = OptiClampVariant(Config::Instance()->OptiSharpenModel.value_or_default());
         optiPipeline = EnsureOptiPipeline(variant);
-        if (optiPipeline == VK_NULL_HANDLE && variant >= 2)
-            optiPipeline = EnsureOptiPipeline(variant & 1);
+        if (optiPipeline == VK_NULL_HANDLE && OptiIsFp16(variant))
+            optiPipeline = EnsureOptiPipeline(OptiFp32Variant(variant));
         if (optiPipeline == VK_NULL_HANDLE)
         {
             if (!_optiFallbackLogged)

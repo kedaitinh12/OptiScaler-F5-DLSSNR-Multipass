@@ -10,6 +10,12 @@
 #include "precompile/opti_sharpen_fp32_crisp_Shader.h"
 #include "precompile/opti_sharpen_fp16p_natural_Shader.h"
 #include "precompile/opti_sharpen_fp16p_crisp_Shader.h"
+#include "precompile/opti_sharpen_fp32_v4p2_Shader.h"
+#include "precompile/opti_sharpen_fp16p_v4p2_Shader.h"
+#include "precompile/opti_sharpen_fp32_b50e1_Shader.h"
+#include "precompile/opti_sharpen_fp16p_b50e1_Shader.h"
+#include "precompile/opti_sharpen_fp32_tsel_Shader.h"
+#include "precompile/opti_sharpen_fp16p_tsel_Shader.h"
 
 #include <Config.h>
 
@@ -148,7 +154,7 @@ bool RCAS_Dx12::DispatchBaba(ID3D12GraphicsCommandList* InCmdList, ID3D12Resourc
 
 ID3D12PipelineState* RCAS_Dx12::EnsureOptiPipeline(int InVariant)
 {
-    int variant = std::clamp(InVariant, 0, 3);
+    int variant = OptiClampVariant(InVariant);
     if (_pipelineStateOpti[variant] != nullptr)
         return _pipelineStateOpti[variant];
     if (_optiPipelineAttempted[variant] || _device == nullptr)
@@ -175,6 +181,30 @@ ID3D12PipelineState* RCAS_Dx12::EnsureOptiPipeline(int InVariant)
     case 3:
         bytecode = opti_sharpen_fp16p_crisp_cso;
         bytecodeSize = sizeof(opti_sharpen_fp16p_crisp_cso);
+        break;
+    case 4:
+        bytecode = opti_sharpen_fp32_v4p2_cso;
+        bytecodeSize = sizeof(opti_sharpen_fp32_v4p2_cso);
+        break;
+    case 5:
+        bytecode = opti_sharpen_fp16p_v4p2_cso;
+        bytecodeSize = sizeof(opti_sharpen_fp16p_v4p2_cso);
+        break;
+    case 6:
+        bytecode = opti_sharpen_fp32_b50e1_cso;
+        bytecodeSize = sizeof(opti_sharpen_fp32_b50e1_cso);
+        break;
+    case 7:
+        bytecode = opti_sharpen_fp16p_b50e1_cso;
+        bytecodeSize = sizeof(opti_sharpen_fp16p_b50e1_cso);
+        break;
+    case 8:
+        bytecode = opti_sharpen_fp32_tsel_cso;
+        bytecodeSize = sizeof(opti_sharpen_fp32_tsel_cso);
+        break;
+    case 9:
+        bytecode = opti_sharpen_fp16p_tsel_cso;
+        bytecodeSize = sizeof(opti_sharpen_fp16p_tsel_cso);
         break;
     default:
         break;
@@ -291,10 +321,10 @@ bool RCAS_Dx12::Dispatch(ID3D12GraphicsCommandList* InCmdList, ID3D12Resource* I
     ID3D12PipelineState* optiPipeline = nullptr;
     if (sharpnessShader == SharpenShader::OptiSharpen)
     {
-        int variant = std::clamp(Config::Instance()->OptiSharpenModel.value_or_default(), 0, 3);
+        int variant = OptiClampVariant(Config::Instance()->OptiSharpenModel.value_or_default());
         optiPipeline = EnsureOptiPipeline(variant);
-        if (optiPipeline == nullptr && variant >= 2)
-            optiPipeline = EnsureOptiPipeline(variant & 1);
+        if (optiPipeline == nullptr && OptiIsFp16(variant))
+            optiPipeline = EnsureOptiPipeline(OptiFp32Variant(variant));
         if (optiPipeline == nullptr)
         {
             if (!_optiFallbackLogged)
@@ -392,7 +422,7 @@ RCAS_Dx12::~RCAS_Dx12()
     DeferredRelease::Release(_pipelineStateDA);
     DeferredRelease::Release(_pipelineStateDASDA);
     DeferredRelease::Release(_pipelineStateBaba);
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < kOptiVariantCount; i++)
         DeferredRelease::Release(_pipelineStateOpti[i]);
 
     for (int i = 0; i < RCAS_NUM_OF_HEAPS; i++)

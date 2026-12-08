@@ -7836,15 +7836,23 @@ void MenuCommon::RenderActiveImageSettings(RenderMenuContext& ctx)
                     ScopedIndent indent {};
                     ImGui::Spacing();
 
-                    const char* optiModels[] = { "Natural (fp32)", "Crisp (fp32)", "Natural (fp16 packed)",
-                                                 "Crisp (fp16 packed)" };
-                    int optiModel = std::clamp(config->OptiSharpenModel.value_or_default(), 0, 3);
+                    const char* optiModels[] = { "Natural (fp32)",      "Crisp (fp32)",         "Natural (fp16 packed)",
+                                                 "Crisp (fp16 packed)", "V4p2 (fp32)",          "V4p2 (fp16 packed)",
+                                                 "B50-E1 (fp32)",       "B50-E1 (fp16 packed)", "T-Sel (fp32)",
+                                                 "T-Sel (fp16 packed)" };
+                    int optiModel = std::clamp(config->OptiSharpenModel.value_or_default(), 0, 9);
 
                     if (ImGui::Combo("Model", &optiModel, optiModels, IM_ARRAYSIZE(optiModels)))
                         config->OptiSharpenModel = optiModel;
 
                     ShowHelpMarker("Natural: balanced detail\n"
-                                   "Crisp: stronger fine detail\n\n"
+                                   "Crisp: stronger fine detail\n"
+                                   "V4p2: natural, trained on FSR 4, XeSS and DLSS output (test model)\n"
+                                   "B50-E1: V4p2 blended with a model taught by DLSS M, fewer dark outlines,\n"
+                                   "less brightness lift than the earlier B50 (test model)\n"
+                                   "T-Sel: the cleanest, fewest dark outlines and lamp dots, a bit less detail\n"
+                                   "(test model)\n"
+                                   "B50-E1 and T-Sel reach twice the usual strength at the top of the slider\n\n"
                                    "fp16 packed: the same preset in half precision, faster on DX12 and Vulkan\n"
                                    "DX11 always runs fp32");
 
