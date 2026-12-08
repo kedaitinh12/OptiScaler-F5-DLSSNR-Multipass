@@ -7786,7 +7786,7 @@ void MenuCommon::RenderActiveImageSettings(RenderMenuContext& ctx)
 
             ShowHelpMarker("OptiSharpen: Small neural network trained for OptiScaler.\n"
                            "Only changes the luma, works the same in SDR, scRGB, and HDR\n"
-                           "(Natural D10, Crisp D10 p50, Natural V4s3, fp32 and fp16 packed)");
+                           "(Natural D10, Crisp D10 p50, Natural V4p2, B50, T-Sel)");
 
             ImGui::Spacing();
 
@@ -7836,18 +7836,23 @@ void MenuCommon::RenderActiveImageSettings(RenderMenuContext& ctx)
                     ScopedIndent indent {};
                     ImGui::Spacing();
 
-                    const char* optiModels[] = { "Natural D10 (fp32)", "Crisp D10 p50 (fp32)",
+                    const char* optiModels[] = { "Natural D10",         "Crisp D10 p50",
                                                  "Natural D10 (fp16 packed)", "Crisp D10 p50 (fp16 packed)",
-                                                 "Natural V4s3 (fp32)", "Natural V4s3 (fp16 packed)" };
-                    int optiModel = std::clamp(config->OptiSharpenModel.value_or_default(), 0, 5);
+                                                 "Natural V4p2",        "Natural V4p2 (fp16 packed)",
+                                                 "B50",                 "B50 (fp16 packed)",
+                                                 "T-Sel",               "T-Sel (fp16 packed)" };
+                    int optiModel = std::clamp(config->OptiSharpenModel.value_or_default(), 0, 9);
 
                     if (ImGui::Combo("Model", &optiModel, optiModels, IM_ARRAYSIZE(optiModels)))
                         config->OptiSharpenModel = optiModel;
 
-                    ShowHelpMarker("Natural D10 (default): Natural sharpening\n"
-                                   "Crisp D10 p50: Stronger\n"
-                                   "Natural V4s3: Natural, trained on FSR 4 output (test model)\n"
-                                   "Packed fp16 on DX12/Vulkan. DX11 uses the matching fp32 model.");
+                    ShowHelpMarker("Natural D10 (default): Natural sharpening.\n"
+                                   "Crisp D10 p50: Stronger.\n"
+                                   "Natural V4p2: Natural, trained on FSR 4, XeSS and DLSS output. Test model.\n"
+                                   "B50: V4p2 blended with a model taught by DLSS M, fewer dark outlines.\n"
+                                   "T-Sel: The cleanest, fewest dark outlines and lamp dots, a bit less detail.\n"
+                                   "B50 and T-Sel: test models, reach twice the usual strength at top of slider.\n"
+                                   "(fp16 packed): Faster packed half-precision path on DX12/Vulkan (DX11 uses fp32).");
 
                     const char* optiViews[] = { "Normal", "Sharpening map", "Change magnitude" };
                     int optiView = std::clamp(config->OptiSharpenDebugView.value_or_default(), 0, 2);

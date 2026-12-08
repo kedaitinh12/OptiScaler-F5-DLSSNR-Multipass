@@ -129,9 +129,17 @@ const char* RCAS_Common::OptiVariantName(int InVariant)
     case 3:
         return "Crisp D10 p50 fp16 packed";
     case 4:
-        return "Natural V4s3 fp32";
+        return "V4p2 fp32";
     case 5:
-        return "Natural V4s3 fp16 packed";
+        return "V4p2 fp16 packed";
+    case 6:
+        return "B50 fp32";
+    case 7:
+        return "B50 fp16 packed";
+    case 8:
+        return "T-Sel fp32";
+    case 9:
+        return "T-Sel fp16 packed";
     default:
         return "Natural D10 fp32";
     }
@@ -147,6 +155,10 @@ int RCAS_Common::OptiFp32FallbackVariant(int InVariant)
         return 1;
     case 5:
         return 4;
+    case 7:
+        return 6;
+    case 9:
+        return 8;
     default:
         return -1;
     }
@@ -162,6 +174,12 @@ int RCAS_Common::OptiDx11SlotForVariant(int InVariant)
     case 4:
     case 5:
         return 2;
+    case 6:
+    case 7:
+        return 3;
+    case 8:
+    case 9:
+        return 4;
     default:
         return 0;
     }
@@ -192,7 +210,7 @@ void RCAS_Common::FillMotionConstantsOpti(InternalConstantsBaba& OutConstants, c
     OutConstants.Sharpness = InConstants.Sharpness * 2.0f;
     OutConstants.EdgeResponse = 0.0f;
     const int variant = std::clamp(Config::Instance()->OptiSharpenModel.value_or_default(), 0, kOptiVariantCount - 1);
-    OutConstants.Model = (variant == 1 || variant == 3) ? 1 : 0;
+    OutConstants.Model = (variant == 1 || variant == 3 || variant >= 6) ? 1 : 0;
     OutConstants.ViewMode = std::clamp(Config::Instance()->OptiSharpenDebugView.value_or_default(), 0, 2);
 
     // OptiSharpen is scale-equivariant across SDR, scRGB, linear HDR, and pre-tonemap

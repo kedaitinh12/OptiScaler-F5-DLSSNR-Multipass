@@ -10,8 +10,12 @@
 #include <sharpen-bytecode/optisharpen_crisp_Shader.h>
 #include <sharpen-bytecode/optisharpen_natural_fp16_Shader.h>
 #include <sharpen-bytecode/optisharpen_crisp_fp16_Shader.h>
-#include <sharpen-bytecode/optisharpen_v4s3_Shader.h>
-#include <sharpen-bytecode/optisharpen_v4s3_fp16_Shader.h>
+#include <sharpen-bytecode/optisharpen_v4p2_Shader.h>
+#include <sharpen-bytecode/optisharpen_v4p2_fp16_Shader.h>
+#include <sharpen-bytecode/optisharpen_b50_Shader.h>
+#include <sharpen-bytecode/optisharpen_b50_fp16_Shader.h>
+#include <sharpen-bytecode/optisharpen_tsel_Shader.h>
+#include <sharpen-bytecode/optisharpen_tsel_fp16_Shader.h>
 
 #include <Config.h>
 
@@ -179,12 +183,28 @@ ID3D12PipelineState* RCAS_Dx12::EnsureOptiPipeline(int InVariant)
         bytecodeSize = sizeof(optisharpen_crisp_fp16_cso);
         break;
     case 4:
-        bytecode = optisharpen_v4s3_cso;
-        bytecodeSize = sizeof(optisharpen_v4s3_cso);
+        bytecode = optisharpen_v4p2_cso;
+        bytecodeSize = sizeof(optisharpen_v4p2_cso);
         break;
     case 5:
-        bytecode = optisharpen_v4s3_fp16_cso;
-        bytecodeSize = sizeof(optisharpen_v4s3_fp16_cso);
+        bytecode = optisharpen_v4p2_fp16_cso;
+        bytecodeSize = sizeof(optisharpen_v4p2_fp16_cso);
+        break;
+    case 6:
+        bytecode = optisharpen_b50_cso;
+        bytecodeSize = sizeof(optisharpen_b50_cso);
+        break;
+    case 7:
+        bytecode = optisharpen_b50_fp16_cso;
+        bytecodeSize = sizeof(optisharpen_b50_fp16_cso);
+        break;
+    case 8:
+        bytecode = optisharpen_tsel_cso;
+        bytecodeSize = sizeof(optisharpen_tsel_cso);
+        break;
+    case 9:
+        bytecode = optisharpen_tsel_fp16_cso;
+        bytecodeSize = sizeof(optisharpen_tsel_fp16_cso);
         break;
     default:
         break;

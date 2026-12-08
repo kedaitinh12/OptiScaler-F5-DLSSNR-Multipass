@@ -123,8 +123,8 @@ class RCAS_Common
     // The constant buffers are made with the size of InternalConstantsDA
     static_assert(sizeof(InternalConstantsBaba) <= sizeof(InternalConstantsDA));
 
-    static constexpr int kOptiVariantCount = 6;
-    static constexpr int kOptiDx11ModelCount = 3;
+    static constexpr int kOptiVariantCount = 10;
+    static constexpr int kOptiDx11ModelCount = 5;
 
     static const char* OptiVariantName(int InVariant);
     static int OptiFp32FallbackVariant(int InVariant);

@@ -8,8 +8,12 @@
 #include <sharpen-bytecode/optisharpen_crisp_Shader_Vk.h>
 #include <sharpen-bytecode/optisharpen_natural_fp16_Shader_Vk.h>
 #include <sharpen-bytecode/optisharpen_crisp_fp16_Shader_Vk.h>
-#include <sharpen-bytecode/optisharpen_v4s3_Shader_Vk.h>
-#include <sharpen-bytecode/optisharpen_v4s3_fp16_Shader_Vk.h>
+#include <sharpen-bytecode/optisharpen_v4p2_Shader_Vk.h>
+#include <sharpen-bytecode/optisharpen_v4p2_fp16_Shader_Vk.h>
+#include <sharpen-bytecode/optisharpen_b50_Shader_Vk.h>
+#include <sharpen-bytecode/optisharpen_b50_fp16_Shader_Vk.h>
+#include <sharpen-bytecode/optisharpen_tsel_Shader_Vk.h>
+#include <sharpen-bytecode/optisharpen_tsel_fp16_Shader_Vk.h>
 #include <Config.h>
 #include <misc/DeferredRelease.h>
 
@@ -131,9 +135,7 @@ RCAS_Vk::~RCAS_Vk()
          descriptorPoolDA = _descriptorPoolDA, descriptorSetLayoutDA = _descriptorSetLayoutDA,
          pipelineLayoutDA = _pipelineLayoutDA, constantBufferDA = _constantBufferDA,
          constantBufferMemoryDA = _constantBufferMemoryDA, pipelineBaba = _pipelineBaba,
-         pipelineOpti0 = _pipelineOpti[0], pipelineOpti1 = _pipelineOpti[1],
-         pipelineOpti2 = _pipelineOpti[2], pipelineOpti3 = _pipelineOpti[3],
-         pipelineOpti4 = _pipelineOpti[4], pipelineOpti5 = _pipelineOpti[5]]()
+         pipelineOpti = std::vector<VkPipeline>(std::begin(_pipelineOpti), std::end(_pipelineOpti))]()
         {
             if (pipelineDA != VK_NULL_HANDLE)
                 vkDestroyPipeline(device, pipelineDA, nullptr);
@@ -141,18 +143,11 @@ RCAS_Vk::~RCAS_Vk()
                 vkDestroyPipeline(device, pipelineDASDA, nullptr);
             if (pipelineBaba != VK_NULL_HANDLE)
                 vkDestroyPipeline(device, pipelineBaba, nullptr);
-            if (pipelineOpti0 != VK_NULL_HANDLE)
-                vkDestroyPipeline(device, pipelineOpti0, nullptr);
-            if (pipelineOpti1 != VK_NULL_HANDLE)
-                vkDestroyPipeline(device, pipelineOpti1, nullptr);
-            if (pipelineOpti2 != VK_NULL_HANDLE)
-                vkDestroyPipeline(device, pipelineOpti2, nullptr);
-            if (pipelineOpti3 != VK_NULL_HANDLE)
-                vkDestroyPipeline(device, pipelineOpti3, nullptr);
-            if (pipelineOpti4 != VK_NULL_HANDLE)
-                vkDestroyPipeline(device, pipelineOpti4, nullptr);
-            if (pipelineOpti5 != VK_NULL_HANDLE)
-                vkDestroyPipeline(device, pipelineOpti5, nullptr);
+            for (VkPipeline p : pipelineOpti)
+            {
+                if (p != VK_NULL_HANDLE)
+                    vkDestroyPipeline(device, p, nullptr);
+            }
             if (descriptorPoolDA != VK_NULL_HANDLE)
                 vkDestroyDescriptorPool(device, descriptorPoolDA, nullptr);
             if (descriptorSetLayoutDA != VK_NULL_HANDLE)
@@ -303,12 +298,28 @@ VkPipeline RCAS_Vk::EnsureOptiPipeline(int InVariant)
         spvSize = sizeof(optisharpen_crisp_fp16_spv);
         break;
     case 4:
-        spvData = optisharpen_v4s3_spv;
-        spvSize = sizeof(optisharpen_v4s3_spv);
+        spvData = optisharpen_v4p2_spv;
+        spvSize = sizeof(optisharpen_v4p2_spv);
         break;
     case 5:
-        spvData = optisharpen_v4s3_fp16_spv;
-        spvSize = sizeof(optisharpen_v4s3_fp16_spv);
+        spvData = optisharpen_v4p2_fp16_spv;
+        spvSize = sizeof(optisharpen_v4p2_fp16_spv);
+        break;
+    case 6:
+        spvData = optisharpen_b50_spv;
+        spvSize = sizeof(optisharpen_b50_spv);
+        break;
+    case 7:
+        spvData = optisharpen_b50_fp16_spv;
+        spvSize = sizeof(optisharpen_b50_fp16_spv);
+        break;
+    case 8:
+        spvData = optisharpen_tsel_spv;
+        spvSize = sizeof(optisharpen_tsel_spv);
+        break;
+    case 9:
+        spvData = optisharpen_tsel_fp16_spv;
+        spvSize = sizeof(optisharpen_tsel_fp16_spv);
         break;
     default:
         break;

@@ -449,13 +449,19 @@ int main()
 
     int fails = 0;
 
-    // Exercise the three DX11 OptiSharpen presets on odd dimensions, including tile borders.
-    for (int preset = 0; preset < 3; ++preset)
+    // Exercise all five DX11 OptiSharpen presets (D10, Crisp, V4p2, B50, T-Sel) on odd dimensions, including tile borders.
+    struct OptiPresetSpec { const char* path; const char* modelDef; };
+    const OptiPresetSpec optiPresets[] = {
+        { "OptiScaler/shaders/rcas/precompile/optisharpen.hlsl",          "0" },
+        { "OptiScaler/shaders/rcas/precompile/optisharpen.hlsl",          "1" },
+        { "OptiScaler/shaders/rcas/precompile/optisharpen_v4p2_b50.hlsl", "0" },
+        { "OptiScaler/shaders/rcas/precompile/optisharpen_v4p2_b50.hlsl", "1" },
+        { "OptiScaler/shaders/rcas/precompile/optisharpen_tsel.hlsl",     "1" },
+    };
+    for (int preset = 0; preset < 5; ++preset)
     {
         Gpu opti;
-        const char* path = preset == 2 ? "OptiScaler/shaders/rcas/precompile/optisharpen_v4s3.hlsl"
-                                       : "OptiScaler/shaders/rcas/precompile/optisharpen.hlsl";
-        if (!opti.Init(nullptr, path, preset == 1 ? "1" : "0"))
+        if (!opti.Init(nullptr, optiPresets[preset].path, optiPresets[preset].modelDef))
             return 1;
         auto input = MakePicture(33, 17, -0.05f, 2.0f, 19);
         auto constants = Base(33, 17);

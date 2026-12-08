@@ -52,14 +52,18 @@ foreach ($s in $StandardShaders) {
     Write-CHeader $spv (Join-Path $OutputDirectory "$($s.Prefix)_Vk.h") "$($s.Var)_spv"
 }
 
-# OptiSharpen 6 variants (Natural D10 / Crisp D10 p50 / Natural V4s3 x fp32/fp16 packed)
+# OptiSharpen 10 variants (Natural D10 / Crisp D10 p50 / Natural V4p2 / B50 / T-Sel x fp32/fp16 packed)
 $OptiVariants = @(
-    @{ Hlsl = "optisharpen.hlsl";           Model = 0; Stem = "optisharpen_natural";      Dx11 = $true  },
-    @{ Hlsl = "optisharpen.hlsl";           Model = 1; Stem = "optisharpen_crisp";        Dx11 = $true  },
-    @{ Hlsl = "optisharpen_fp16.hlsl";      Model = 0; Stem = "optisharpen_natural_fp16"; Dx11 = $false },
-    @{ Hlsl = "optisharpen_fp16.hlsl";      Model = 1; Stem = "optisharpen_crisp_fp16";   Dx11 = $false },
-    @{ Hlsl = "optisharpen_v4s3.hlsl";      Model = 0; Stem = "optisharpen_v4s3";         Dx11 = $true  },
-    @{ Hlsl = "optisharpen_v4s3_fp16.hlsl"; Model = 0; Stem = "optisharpen_v4s3_fp16";    Dx11 = $false }
+    @{ Hlsl = "optisharpen.hlsl";                Model = 0; Stem = "optisharpen_natural";      Dx11 = $true  },
+    @{ Hlsl = "optisharpen.hlsl";                Model = 1; Stem = "optisharpen_crisp";        Dx11 = $true  },
+    @{ Hlsl = "optisharpen_fp16.hlsl";           Model = 0; Stem = "optisharpen_natural_fp16"; Dx11 = $false },
+    @{ Hlsl = "optisharpen_fp16.hlsl";           Model = 1; Stem = "optisharpen_crisp_fp16";   Dx11 = $false },
+    @{ Hlsl = "optisharpen_v4p2_b50.hlsl";       Model = 0; Stem = "optisharpen_v4p2";         Dx11 = $true  },
+    @{ Hlsl = "optisharpen_v4p2_b50_fp16.hlsl";  Model = 0; Stem = "optisharpen_v4p2_fp16";    Dx11 = $false },
+    @{ Hlsl = "optisharpen_v4p2_b50.hlsl";       Model = 1; Stem = "optisharpen_b50";          Dx11 = $true  },
+    @{ Hlsl = "optisharpen_v4p2_b50_fp16.hlsl";  Model = 1; Stem = "optisharpen_b50_fp16";     Dx11 = $false },
+    @{ Hlsl = "optisharpen_tsel.hlsl";           Model = 1; Stem = "optisharpen_tsel";         Dx11 = $true  },
+    @{ Hlsl = "optisharpen_tsel_fp16.hlsl";      Model = 1; Stem = "optisharpen_tsel_fp16";    Dx11 = $false }
 )
 
 foreach ($v in $OptiVariants) {

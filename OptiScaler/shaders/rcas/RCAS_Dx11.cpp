@@ -9,7 +9,9 @@
 #include <sharpen-bytecode/baba_neural_sharpen_Shader_Dx11.h>
 #include <sharpen-bytecode/optisharpen_natural_Shader_Dx11.h>
 #include <sharpen-bytecode/optisharpen_crisp_Shader_Dx11.h>
-#include <sharpen-bytecode/optisharpen_v4s3_Shader_Dx11.h>
+#include <sharpen-bytecode/optisharpen_v4p2_Shader_Dx11.h>
+#include <sharpen-bytecode/optisharpen_b50_Shader_Dx11.h>
+#include <sharpen-bytecode/optisharpen_tsel_Shader_Dx11.h>
 
 #include <Config.h>
 
@@ -299,8 +301,18 @@ ID3D11ComputeShader* RCAS_Dx11::EnsureOptiShader(ID3D11Device* InDevice, int InM
     }
     else if (model == 2)
     {
-        bytecode = optisharpen_v4s3_dx11_cso;
-        bytecodeSize = sizeof(optisharpen_v4s3_dx11_cso);
+        bytecode = optisharpen_v4p2_dx11_cso;
+        bytecodeSize = sizeof(optisharpen_v4p2_dx11_cso);
+    }
+    else if (model == 3)
+    {
+        bytecode = optisharpen_b50_dx11_cso;
+        bytecodeSize = sizeof(optisharpen_b50_dx11_cso);
+    }
+    else if (model == 4)
+    {
+        bytecode = optisharpen_tsel_dx11_cso;
+        bytecodeSize = sizeof(optisharpen_tsel_dx11_cso);
     }
 
     HRESULT result =
