@@ -130,6 +130,7 @@ sdr_to_hdr_rules_smoke
 sharpen_deferred_barriers_gpu
 status_page_rules_smoke
 swapchain_create_rule_smoke
+resize_buffers_rule_smoke
 ue_low_latency_input_smoke
 vulkan_route_rule_smoke
 xefg_dynamic_count_smoke
