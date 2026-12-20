@@ -1159,18 +1159,18 @@ HRESULT FGHooks::hkGetFullscreenState(IDXGISwapChain* This, BOOL* pFullscreen, I
     return result;
 }
 
-static void ResolveZeroResizeSize(IDXGISwapChain* swapChain, HWND fallbackHwnd, UINT& width, UINT& height)
+static void ResolveZeroResizeSize(IDXGISwapChain* swapChain, const char* api, UINT& width, UINT& height)
 {
-    if (width != 0 && height != 0)
+    if ((width != 0 && height != 0) || !swapChain || State::Instance().activeFgOutput != FGOutput::DLSSG ||
+        swapChain != State::Instance().currentFGSwapchain)
         return;
 
     // Called before ResizeScope acquires any OptiScaler mutex (AGENTS.md rule 4).
     bool haveDesc = false;
     UINT descWidth = 0;
     UINT descHeight = 0;
-    HWND hwnd = fallbackHwnd;
+    HWND hwnd = nullptr;
 
-    if (swapChain != nullptr)
     {
         IDXGISwapChain1* sc1 = nullptr;
         if (SUCCEEDED(swapChain->QueryInterface(IID_PPV_ARGS(&sc1))) && sc1 != nullptr)
@@ -1211,7 +1211,11 @@ static void ResolveZeroResizeSize(IDXGISwapChain* swapChain, HWND fallbackHwnd, 
     bool haveClient = false;
     UINT clientWidth = 0;
     UINT clientHeight = 0;
-    if (hwnd != nullptr && GetClientRect(hwnd, &client))
+    if (!hwnd || !IsWindow(hwnd))
+        return;
+
+    const bool minimized = IsIconic(hwnd) != FALSE;
+    if (!minimized && GetClientRect(hwnd, &client))
     {
         haveClient = true;
         clientWidth = client.right > client.left ? (UINT) (client.right - client.left) : 0u;
@@ -1220,15 +1224,15 @@ static void ResolveZeroResizeSize(IDXGISwapChain* swapChain, HWND fallbackHwnd, 
 
     const auto resolved = ResizeBuffersRule::ResolveZeroDimensions(width, height, haveClient, clientWidth, clientHeight,
                                                                    haveDesc, descWidth, descHeight);
-    if (!resolved.changed)
+    if (!resolved.width || !resolved.height)
+    {
+        LOG_WARN("DLSSG {}: keeping {}x{} (no usable size)", api, width, height);
         return;
+    }
 
+    LOG_INFO("DLSSG {}: {}x{} -> {}x{} minimized={}", api, width, height, resolved.width, resolved.height, minimized);
     width = resolved.width;
     height = resolved.height;
-
-    static std::atomic_bool logged { false };
-    if (!logged.exchange(true))
-        LOG_INFO("ResizeBuffers 0x0 resolved to {}x{}", width, height);
 }
 
 HRESULT FGHooks::hkResizeBuffers(IDXGISwapChain* This, UINT BufferCount, UINT Width, UINT Height, DXGI_FORMAT NewFormat,
@@ -1280,7 +1284,7 @@ HRESULT FGHooks::hkResizeBuffers(IDXGISwapChain* This, UINT BufferCount, UINT Wi
         }
     }
 
-    ResolveZeroResizeSize(This, _hwnd, Width, Height);
+    ResolveZeroResizeSize(This, "ResizeBuffers", Width, Height);
 
     LOG_DEBUG("BufferCount: {}, Width: {}, Height: {}, NewFormat:{}, SwapChainFlags: {:X}", BufferCount, Width, Height,
               (UINT) NewFormat, SwapChainFlags);
@@ -1541,7 +1545,7 @@ HRESULT FGHooks::hkResizeBuffers1(IDXGISwapChain3* This, UINT BufferCount, UINT 
         }
     }
 
-    ResolveZeroResizeSize(This, _hwnd, Width, Height);
+    ResolveZeroResizeSize(This, "ResizeBuffers1", Width, Height);
 
     LOG_DEBUG("BufferCount: {}, Width: {}, Height: {}, NewFormat:{}, SwapChainFlags: {:X}, Caller: {}", BufferCount,
               Width, Height, (UINT) Format, SwapChainFlags, Util::WhoIsTheCaller(_ReturnAddress()));
