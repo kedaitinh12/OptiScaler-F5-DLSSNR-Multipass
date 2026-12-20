@@ -751,17 +751,44 @@ void MenuOverlayDx::FreeSrv(D3D12_CPU_DESCRIPTOR_HANDLE cpu, D3D12_GPU_DESCRIPTO
         g_pd3dSrvDescHeapAlloc.Free(cpu, gpu);
 }
 
-// A pacer Present can overlap a resize or another Present. Do not wait
-// for a rendering thread while holding a swapchain/driver lock.
-static std::atomic_flag g_overlayBusy = ATOMIC_FLAG_INIT;
+// Present never waits for another CPU owner. Resize may briefly wait for the
+// last Present to leave, including the window after its final cleanup check.
+static std::atomic<DWORD> g_overlayOwner{ 0 };
 static std::atomic<unsigned> g_cleanupRequests{ 0 };
+static std::atomic<unsigned> g_cleanupWaiters{ 0 };
 struct OverlayAccess
 {
-    const bool acquired = !g_overlayBusy.test_and_set(std::memory_order_acquire);
+    bool acquired = false;
+
+    explicit OverlayAccess(DWORD waitMs = 0)
+    {
+        if (!waitMs && g_cleanupWaiters.load(std::memory_order_acquire))
+            return;
+
+        const DWORD self = GetCurrentThreadId();
+        DWORD expected = 0;
+        acquired = g_overlayOwner.compare_exchange_strong(expected, self, std::memory_order_acquire);
+        if (acquired || !waitMs || expected == self)
+            return;
+
+        const auto deadline = GetTickCount64() + waitMs;
+        g_cleanupWaiters.fetch_add(1, std::memory_order_acq_rel);
+        do
+        {
+            Sleep(1);
+            expected = 0;
+            acquired = g_overlayOwner.compare_exchange_strong(expected, self, std::memory_order_acquire);
+        } while (!acquired && GetTickCount64() < deadline);
+        g_cleanupWaiters.fetch_sub(1, std::memory_order_release);
+    }
+
+    OverlayAccess(const OverlayAccess&) = delete;
+    OverlayAccess& operator=(const OverlayAccess&) = delete;
+
     ~OverlayAccess()
     {
         if (acquired)
-            g_overlayBusy.clear(std::memory_order_release);
+            g_overlayOwner.store(0, std::memory_order_release);
     }
 };
 
@@ -791,7 +818,7 @@ void MenuOverlayDx::CleanupRenderTarget(bool clearQueue, HWND hWnd)
     }
 
     g_cleanupRequests.fetch_or(clearQueue ? 2u : 1u, std::memory_order_release);
-    OverlayAccess access;
+    OverlayAccess access(80);
     if (access.acquired)
         ProcessOverlayCleanup();
 }
@@ -809,8 +836,14 @@ void MenuOverlayDx::Present(IDXGISwapChain* pSwapChain, UINT SyncInterval, UINT 
     }
 
     OverlayAccess access;
-    if (!access.acquired || !ProcessOverlayCleanup())
+    if (!access.acquired)
         return;
+    if (g_cleanupRequests.load(std::memory_order_acquire) || g_overlayCleanupPending)
+    {
+        // Do not rebuild the back buffers in the same Present that retires them.
+        ProcessOverlayCleanup();
+        return;
+    }
 
     if (!Config::Instance()->OverlayMenu.value_or_default())
     {
